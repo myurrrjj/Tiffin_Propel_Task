@@ -1,0 +1,635 @@
+[
+  {
+    "id": "k01",
+    "name": "Annapurna Ghar",
+    "chefName": "Sunita Kulkarni",
+    "cuisine": "maharashtrian",
+    "vegType": "veg",
+    "distanceKm": 0.8,
+    "rating": 4.6,
+    "ratingCount": 312,
+    "pricePerTiffin": 110,
+    "mealTimes": [
+      "lunch",
+      "dinner"
+    ],
+    "isOpen": true,
+    "sets": [
+      {
+        "id": "A",
+        "days": [
+          "mon",
+          "thu"
+        ],
+        "meals": {
+          "lunch": "Varan Bhaat, Bhakri, Koshimbir",
+          "dinner": "Pithla Bhakri, Thecha, Rice"
+        }
+      },
+      {
+        "id": "B",
+        "days": [
+          "tue",
+          "fri",
+          "sun"
+        ],
+        "meals": {
+          "lunch": "Amti, Chapati, Batata Bhaji",
+          "dinner": "Masala Bhaat, Curd, Papad"
+        }
+      },
+      {
+        "id": "C",
+        "days": [
+          "wed",
+          "sat"
+        ],
+        "meals": {
+          "lunch": "Puran Poli, Katachi Amti, Rice",
+          "dinner": "Methi Bhaji, Roti, Dal"
+        }
+      }
+    ]
+  },
+  {
+    "id": "k02",
+    "name": "Kolhapuri Katta",
+    "chefName": null,
+    "cuisine": "maharashtrian",
+    "vegType": "non_veg",
+    "distanceKm": 2.1,
+    "rating": 4.4,
+    "ratingCount": 189,
+    "pricePerTiffin": 150,
+    "mealTimes": [
+      "lunch",
+      "dinner"
+    ],
+    "isOpen": true,
+    "sets": [
+      {
+        "id": "A",
+        "days": [
+          "mon",
+          "wed",
+          "fri"
+        ],
+        "meals": {
+          "lunch": "Mutton Rassa, Bhakri, Rice",
+          "dinner": "Chicken Sukka, Roti, Solkadhi"
+        }
+      },
+      {
+        "id": "B",
+        "days": [
+          "tue",
+          "sat"
+        ],
+        "meals": {
+          "lunch": "Kolhapuri Chicken Thali",
+          "dinner": "Mutton Kheema, Pav, Salad"
+        }
+      },
+      {
+        "id": "C",
+        "days": [
+          "thu",
+          "sun"
+        ],
+        "meals": {
+          "lunch": "Tambda Rassa, Rice, Bhakri",
+          "dinner": "Fish Fry, Amti, Rice"
+        }
+      }
+    ]
+  },
+  {
+    "id": "k03",
+    "name": "Amma's Tiffin",
+    "chefName": "Lakshmi Iyer",
+    "cuisine": "south_indian",
+    "vegType": "veg",
+    "distanceKm": 1.3,
+    "rating": 4.8,
+    "ratingCount": 521,
+    "pricePerTiffin": 95,
+    "mealTimes": [
+      "breakfast",
+      "lunch",
+      "dinner"
+    ],
+    "isOpen": true,
+    "sets": [
+      {
+        "id": "A",
+        "days": [
+          "mon",
+          "thu"
+        ],
+        "meals": {
+          "breakfast": "Idli, Sambar, Coconut Chutney",
+          "lunch": "Sambar Rice, Poriyal, Curd",
+          "dinner": "Dosa, Tomato Chutney"
+        }
+      },
+      {
+        "id": "B",
+        "days": [
+          "tue",
+          "fri",
+          "sun"
+        ],
+        "meals": {
+          "breakfast": "Ven Pongal, Chutney, Vada",
+          "lunch": "Rasam Rice, Beans Poriyal, Appalam",
+          "dinner": "Rava Upma, Coconut Chutney"
+        }
+      },
+      {
+        "id": "C",
+        "days": [
+          "wed",
+          "sat"
+        ],
+        "meals": {
+          "breakfast": "Masala Dosa, Sambar",
+          "lunch": "Lemon Rice, Kootu, Papad",
+          "dinner": "Curd Rice, Poriyal, Pickle"
+        }
+      }
+    ]
+  },
+  {
+    "id": "k04",
+    "name": "Dilli Rasoi",
+    "chefName": "Rakesh Verma",
+    "cuisine": "north_indian",
+    "vegType": "non_veg",
+    "distanceKm": 3.4,
+    "rating": 4.2,
+    "ratingCount": 96,
+    "pricePerTiffin": 170,
+    "mealTimes": [
+      "lunch",
+      "dinner"
+    ],
+    "isOpen": false,
+    "sets": [
+      {
+        "id": "A",
+        "days": [
+          "mon",
+          "wed",
+          "sat"
+        ],
+        "meals": {
+          "lunch": "Butter Chicken, Naan, Rice",
+          "dinner": "Chicken Curry, Roti, Salad"
+        }
+      },
+      {
+        "id": "B",
+        "days": [
+          "tue",
+          "fri"
+        ],
+        "meals": {
+          "lunch": "Mutton Rogan Josh, Rice, Raita",
+          "dinner": "Egg Curry, Roti, Onion Salad"
+        }
+      },
+      {
+        "id": "C",
+        "days": [
+          "thu",
+          "sun"
+        ],
+        "meals": {
+          "lunch": "Chicken Biryani, Raita",
+          "dinner": "Keema Matar, Paratha"
+        }
+      }
+    ]
+  },
+  {
+    "id": "k05",
+    "name": "Ghar Ka Swaad",
+    "chefName": null,
+    "cuisine": "north_indian",
+    "vegType": "veg",
+    "distanceKm": 0.5,
+    "rating": 4.5,
+    "ratingCount": 640,
+    "pricePerTiffin": 100,
+    "mealTimes": [
+      "lunch",
+      "dinner"
+    ],
+    "isOpen": true,
+    "sets": [
+      {
+        "id": "A",
+        "days": [
+          "mon",
+          "tue",
+          "fri"
+        ],
+        "meals": {
+          "lunch": "Rajma Chawal, Roti, Salad",
+          "dinner": "Aloo Gobhi, Roti, Dal"
+        }
+      },
+      {
+        "id": "B",
+        "days": [
+          "wed",
+          "sat"
+        ],
+        "meals": {
+          "lunch": "Chole Bhature, Boondi Raita",
+          "dinner": "Mix Veg, Roti, Khichdi"
+        }
+      },
+      {
+        "id": "C",
+        "days": [
+          "thu",
+          "sun"
+        ],
+        "meals": {
+          "lunch": "Kadhi Chawal, Aloo Tikki",
+          "dinner": "Paneer Butter Masala, Roti"
+        }
+      }
+    ]
+  },
+  {
+    "id": "k06",
+    "name": "Bangla Bhoj",
+    "chefName": "Mousumi Das",
+    "cuisine": "bengali",
+    "vegType": "non_veg",
+    "distanceKm": 5.2,
+    "rating": 4.7,
+    "ratingCount": 143,
+    "pricePerTiffin": 160,
+    "mealTimes": [
+      "lunch",
+      "dinner"
+    ],
+    "isOpen": true,
+    "sets": [
+      {
+        "id": "A",
+        "days": [
+          "mon",
+          "thu"
+        ],
+        "meals": {
+          "lunch": "Macher Jhol, Bhaat, Aloo Bhaja",
+          "dinner": "Chicken Kosha, Luchi"
+        }
+      },
+      {
+        "id": "B",
+        "days": [
+          "tue",
+          "fri",
+          "sat"
+        ],
+        "meals": {
+          "lunch": "Shorshe Ilish, Bhaat",
+          "dinner": "Egg Curry, Bhaat, Dal"
+        }
+      },
+      {
+        "id": "C",
+        "days": [
+          "wed",
+          "sun"
+        ],
+        "meals": {
+          "lunch": "Mutton Kosha, Bhaat, Chutney",
+          "dinner": "Khichuri, Begun Bhaja"
+        }
+      }
+    ]
+  },
+  {
+    "id": "k07",
+    "name": "Jain Bhojnalaya",
+    "chefName": null,
+    "cuisine": "jain",
+    "vegType": "veg",
+    "distanceKm": 1.9,
+    "rating": 4.3,
+    "ratingCount": 208,
+    "pricePerTiffin": 120,
+    "mealTimes": [
+      "lunch",
+      "dinner"
+    ],
+    "isOpen": true,
+    "sets": [
+      {
+        "id": "A",
+        "days": [
+          "mon",
+          "wed",
+          "fri"
+        ],
+        "meals": {
+          "lunch": "Undhiyu, Rotli, Dal Bhaat",
+          "dinner": "Sev Tameta, Rotli, Khichdi"
+        }
+      },
+      {
+        "id": "B",
+        "days": [
+          "tue",
+          "sat"
+        ],
+        "meals": {
+          "lunch": "Dal Baati, Churma",
+          "dinner": "Mag Ni Dal, Bhaat, Rotli"
+        }
+      },
+      {
+        "id": "C",
+        "days": [
+          "thu",
+          "sun"
+        ],
+        "meals": {
+          "lunch": "Kathiyawadi Thali",
+          "dinner": "Methi Thepla, Curd, Chundo"
+        }
+      }
+    ]
+  },
+  {
+    "id": "k08",
+    "name": "Patiala Dabba",
+    "chefName": "Harpreet Singh",
+    "cuisine": "punjabi",
+    "vegType": "non_veg",
+    "distanceKm": 4.1,
+    "rating": 4.5,
+    "ratingCount": 377,
+    "pricePerTiffin": 180,
+    "mealTimes": [
+      "lunch",
+      "dinner"
+    ],
+    "isOpen": true,
+    "sets": [
+      {
+        "id": "A",
+        "days": [
+          "mon",
+          "thu",
+          "sat"
+        ],
+        "meals": {
+          "lunch": "Amritsari Fish, Roti, Dal",
+          "dinner": "Butter Chicken, Rice, Salad"
+        }
+      },
+      {
+        "id": "B",
+        "days": [
+          "tue",
+          "fri"
+        ],
+        "meals": {
+          "lunch": "Sarson Saag, Makki Roti, Lassi",
+          "dinner": "Chicken Tikka, Roti, Salad"
+        }
+      },
+      {
+        "id": "C",
+        "days": [
+          "wed",
+          "sun"
+        ],
+        "meals": {
+          "lunch": "Mutton Curry, Rice, Raita",
+          "dinner": "Paneer Tikka, Paratha"
+        }
+      }
+    ]
+  },
+  {
+    "id": "k09",
+    "name": "Idli Express",
+    "chefName": null,
+    "cuisine": "south_indian",
+    "vegType": "veg",
+    "distanceKm": 0.6,
+    "rating": 4.1,
+    "ratingCount": 274,
+    "pricePerTiffin": 70,
+    "mealTimes": [
+      "breakfast"
+    ],
+    "isOpen": true,
+    "sets": [
+      {
+        "id": "A",
+        "days": [
+          "mon",
+          "wed",
+          "fri"
+        ],
+        "meals": {
+          "breakfast": "Idli, Vada, Sambar"
+        }
+      },
+      {
+        "id": "B",
+        "days": [
+          "tue",
+          "sat"
+        ],
+        "meals": {
+          "breakfast": "Rava Dosa, Coconut Chutney"
+        }
+      },
+      {
+        "id": "C",
+        "days": [
+          "thu",
+          "sun"
+        ],
+        "meals": {
+          "breakfast": "Ven Pongal, Vada, Chutney"
+        }
+      }
+    ]
+  },
+  {
+    "id": "k10",
+    "name": "Eggstra",
+    "chefName": "Farhan Qureshi",
+    "cuisine": "north_indian",
+    "vegType": "egg",
+    "distanceKm": 2.7,
+    "rating": 4.0,
+    "ratingCount": 88,
+    "pricePerTiffin": 130,
+    "mealTimes": [
+      "breakfast",
+      "lunch"
+    ],
+    "isOpen": true,
+    "sets": [
+      {
+        "id": "A",
+        "days": [
+          "mon",
+          "tue",
+          "thu"
+        ],
+        "meals": {
+          "breakfast": "Bhurji Pav, Chai",
+          "lunch": "Egg Curry, Rice, Roti"
+        }
+      },
+      {
+        "id": "B",
+        "days": [
+          "wed",
+          "fri"
+        ],
+        "meals": {
+          "breakfast": "Omelette Toast, Juice",
+          "lunch": "Egg Biryani, Raita"
+        }
+      },
+      {
+        "id": "C",
+        "days": [
+          "sat",
+          "sun"
+        ],
+        "meals": {
+          "breakfast": "Shakshuka, Pav",
+          "lunch": "Egg Masala, Roti, Salad"
+        }
+      }
+    ]
+  },
+  {
+    "id": "k11",
+    "name": "Chettinad Canteen",
+    "chefName": "Meenakshi Sundaram",
+    "cuisine": "south_indian",
+    "vegType": "non_veg",
+    "distanceKm": 6.8,
+    "rating": 4.9,
+    "ratingCount": 402,
+    "pricePerTiffin": 175,
+    "mealTimes": [
+      "lunch",
+      "dinner"
+    ],
+    "isOpen": true,
+    "sets": [
+      {
+        "id": "A",
+        "days": [
+          "mon",
+          "tue"
+        ],
+        "meals": {
+          "lunch": "Chettinad Chicken, Rice, Rasam",
+          "dinner": "Pepper Chicken, Parotta"
+        }
+      },
+      {
+        "id": "B",
+        "days": [
+          "wed",
+          "thu"
+        ],
+        "meals": {
+          "lunch": "Mutton Chukka, Rice, Sambar",
+          "dinner": "Nattu Kozhi Curry, Idiyappam"
+        }
+      },
+      {
+        "id": "C",
+        "days": [
+          "fri",
+          "sat"
+        ],
+        "meals": {
+          "lunch": "Fish Kuzhambu, Rice, Poriyal",
+          "dinner": "Chicken 65, Parotta, Salna"
+        }
+      },
+      {
+        "id": "D",
+        "days": [
+          "sun"
+        ],
+        "meals": {
+          "lunch": "Chettinad Mutton Thali",
+          "dinner": "Crab Masala, Rice, Rasam"
+        }
+      }
+    ]
+  },
+  {
+    "id": "k12",
+    "name": "Gujju Thali House",
+    "chefName": "Bhavna Patel",
+    "cuisine": "gujarati",
+    "vegType": "veg",
+    "distanceKm": 1.1,
+    "rating": 4.4,
+    "ratingCount": 356,
+    "pricePerTiffin": 130,
+    "mealTimes": [
+      "lunch",
+      "dinner"
+    ],
+    "isOpen": true,
+    "sets": [
+      {
+        "id": "A",
+        "days": [
+          "mon",
+          "thu"
+        ],
+        "meals": {
+          "lunch": "Rotli, Shaak, Dal, Bhaat, Chaas",
+          "dinner": "Khichdi, Kadhi, Thepla"
+        }
+      },
+      {
+        "id": "B",
+        "days": [
+          "tue",
+          "fri",
+          "sun"
+        ],
+        "meals": {
+          "lunch": "Undhiyu, Puri, Shrikhand",
+          "dinner": "Sev Tameta, Rotli, Dal"
+        }
+      },
+      {
+        "id": "C",
+        "days": [
+          "wed",
+          "sat"
+        ],
+        "meals": {
+          "lunch": "Dal Dhokli, Bhaat, Chaas",
+          "dinner": "Handvo, Kadhi, Chutney"
+        }
+      }
+    ]
+  }
+]
