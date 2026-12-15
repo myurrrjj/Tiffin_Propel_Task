@@ -60,13 +60,19 @@ fun KitchenCard(
     val shape = RoundedCornerShape(26.dp)
     val set = kitchen.setFor(day)
     val served = kitchen.mealTimes.mapNotNull { meal -> set?.meals?.get(meal)?.let { meal to it } }
-    Surface(
-        modifier = modifier.fillMaxWidth().clip(shape).tactile(Heft.Light, onClick = onClick),
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
+    Box(modifier = modifier
+        .fillMaxWidth()
+        .tactile(Heft.Light, onClick = onClick)) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .sharedBoundsFor(SharedKeys.container(kitchen.id), container = true)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
+        )
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier
+                .clip(shape)
+                .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -85,10 +91,15 @@ fun KitchenCard(
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .sharedBoundsFor(SharedKeys.name(kitchen.id))
                         )
                         Spacer(Modifier.width(6.dp))
-                        RatingBadge(kitchen.rating)
+                        RatingBadge(
+                            rating = kitchen.rating,
+                            modifier = Modifier.sharedBoundsFor(SharedKeys.rating(kitchen.id))
+                        )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         VegMark(kitchen.vegType)
@@ -176,6 +187,7 @@ private fun Avatar(kitchen: Kitchen) {
     Box(
         modifier = Modifier
             .size(44.dp)
+            .sharedBoundsFor(SharedKeys.avatar(kitchen.id))
             .clip(RoundedCornerShape(16.dp))
             .background(Brush.linearGradient(colors)),
         contentAlignment = Alignment.Center
@@ -190,8 +202,12 @@ private fun Avatar(kitchen: Kitchen) {
 }
 
 @Composable
-private fun RatingBadge(rating: Float) {
-    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
+private fun RatingBadge(rating: Float, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.primaryContainer
+    ) {
         Row(
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -214,17 +230,21 @@ private fun RatingBadge(rating: Float) {
 }
 
 @Composable
-private fun VegMark(vegType: VegType) {
+fun VegMark(vegType: VegType) {
     val color = when (vegType) {
         VegType.VEG -> Color(0xFF2E7D32)
         VegType.EGG -> Color(0xFFB8860B)
         VegType.NON_VEG -> Color(0xFFC62828)
     }
     Box(
-        modifier = Modifier.size(12.dp).border(1.5.dp, color, RoundedCornerShape(3.dp)),
+        modifier = Modifier
+            .size(12.dp)
+            .border(1.5.dp, color, RoundedCornerShape(3.dp)),
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(6.dp).background(color, CircleShape))
+        Box(Modifier
+            .size(6.dp)
+            .background(color, CircleShape))
     }
 }
 
