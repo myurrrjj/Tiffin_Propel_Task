@@ -1,11 +1,15 @@
 package com.example.tiffin.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -36,14 +40,26 @@ data class KitchenDetailRoute(val kitchenId: String)
 data object PaywallRoute
 
 @Composable
-fun TiffinNavHost(navController: NavHostController = rememberNavController()) {
-    SharedTransitionLayout {
+fun TiffinNavHost(
+    navController: NavHostController = rememberNavController(),
+    subscribed: Boolean = false
+) {
+    SharedTransitionLayout(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+    ) {
         val sharedScope = this
         NavHost(
             navController = navController,
             startDestination = KitchenListRoute,
-            enterTransition = { fadeIn(tween(220)) },
-            exitTransition = { fadeOut(tween(160)) }
+            enterTransition = { fadeIn(tween(300)) },
+            exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { fadeOut(tween(300)) },
+            predictivePopEnterTransition = { EnterTransition.None },
+            predictivePopExitTransition = { fadeOut(tween(300)) },
+            sizeTransform = null
         ) {
             composable<KitchenListRoute> {
                 val visibilityScope = this
@@ -88,8 +104,8 @@ fun TiffinNavHost(navController: NavHostController = rememberNavController()) {
                     LocalAnimatedVisibility provides visibilityScope
                 ) {
                     KitchenDetailScreen(
-                        kitchenId = route.kitchenId,
                         state = state,
+                        subscribed = subscribed,
                         onBack = { navController.popBackStack() },
                         onSubscribe = { navController.navigate(PaywallRoute) },
                         onRetry = detailViewModel::retry

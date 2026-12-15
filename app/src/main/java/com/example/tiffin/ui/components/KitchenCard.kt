@@ -57,21 +57,20 @@ fun KitchenCard(
     modifier: Modifier = Modifier,
     day: Day = currentDay()
 ) {
-    val shape = RoundedCornerShape(26.dp)
     val set = kitchen.setFor(day)
     val served = kitchen.mealTimes.mapNotNull { meal -> set?.meals?.get(meal)?.let { meal to it } }
-    Box(modifier = modifier
-        .fillMaxWidth()
-        .tactile(Heft.Light, onClick = onClick)) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .sharedBoundsFor(SharedKeys.container(kitchen.id), container = true)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
-        )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .tactile(Heft.Light, onClick = onClick)
+            .sharedContainerFor(
+                id = kitchen.id,
+                expanded = false,
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            )
+    ) {
         Column(
             modifier = Modifier
-                .clip(shape)
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
