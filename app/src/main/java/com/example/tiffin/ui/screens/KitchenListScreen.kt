@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.tiffin.data.Subscription
 import com.example.tiffin.ui.components.ButtonStyle
 import com.example.tiffin.ui.components.CustomButton
 import com.example.tiffin.ui.components.Heft
@@ -65,7 +67,9 @@ fun KitchenListScreen(
     onClearFilters: () -> Unit,
     onRetry: () -> Unit,
     onKitchenClick: (Kitchen) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    subscription: Subscription? = null,
+    onMembership: () -> Unit = {}
 ) {
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     val filtersActive = state.query.isNotBlank() || state.activeFilterCount > 0
@@ -75,8 +79,14 @@ fun KitchenListScreen(
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-                Header(count = visible.size)
+            Column(modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()) {
+                Header(
+                    count = visible.size,
+                    subscription = subscription,
+                    onMembership = onMembership
+                )
                 when {
                     state.isLoading -> LoadingState()
                     state.error != null -> ErrorState(message = state.error, onRetry = onRetry)
@@ -135,12 +145,27 @@ fun KitchenListScreen(
 }
 
 @Composable
-private fun Header(count: Int) {
+private fun Header(
+    count: Int,
+    subscription: Subscription?,
+    onMembership: () -> Unit
+) {
     Column(
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        TiffinLogo()
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TiffinLogo()
+            MembershipBadge(
+                subscription?.subscribed == true,
+                subscription,
+                onMembership
+            )
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.tertiaryContainer) {
                 Text(
@@ -208,7 +233,9 @@ private fun TiffinLogo() {
 @Composable
 private fun LoadingState() {
     Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -229,7 +256,9 @@ private fun LoadingState() {
 @Composable
 private fun ErrorState(message: String, onRetry: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -268,7 +297,9 @@ private fun ErrorState(message: String, onRetry: () -> Unit) {
 @Composable
 private fun EmptyState(filtersActive: Boolean, onClearFilters: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {

@@ -40,6 +40,9 @@ data object KitchenListRoute
 data class KitchenDetailRoute(val kitchenId: String)
 
 @Serializable
+data object MembershipRoute
+
+@Serializable
 data class PaywallRoute(
     val trigger: String,
     val kitchenId: String? = null
@@ -75,6 +78,30 @@ fun TiffinNavHost(
         )
 
         return
+    }
+
+    fun openMembership(kitchenId: String? = null) {
+        val destination = navController.currentDestination ?: return
+
+        if (
+            !destination.hasRoute<KitchenListRoute>() &&
+            !destination.hasRoute<KitchenDetailRoute>()
+        ) return
+
+        if (ui.subscription?.subscribed == true) {
+            navController.navigate(MembershipRoute) {
+                launchSingleTop = true
+            }
+        } else {
+            navController.navigate(
+                PaywallRoute(
+                    trigger = "subscribe_tap",
+                    kitchenId = kitchenId
+                )
+            ) {
+                launchSingleTop = true
+            }
+        }
     }
 
     SharedTransitionLayout(
@@ -114,6 +141,8 @@ fun TiffinNavHost(
                 ) {
                     KitchenListScreen(
                         state = state,
+                        subscription = ui.subscription,
+                        onMembership = { openMembership() },
                         onQueryChange = listViewModel::onQueryChange,
                         onToggleFilter = listViewModel::onToggleFilter,
                         onToggleCuisine = listViewModel::onToggleCuisine,
@@ -166,24 +195,27 @@ fun TiffinNavHost(
                         state = state,
                         subscribed = ui.subscription?.subscribed == true,
                         onBack = { navController.popBackStack() },
-                        onSubscribe = {
-                            if (
-                                ui.subscription?.subscribed == false &&
-                                navController.currentDestination
-                                    ?.hasRoute<PaywallRoute>() != true
-                            ) {
-                                navController.navigate(
-                                    PaywallRoute(
-                                        trigger = "subscribe_tap",
-                                        kitchenId = route.kitchenId
-                                    )
-                                ) {
-                                    launchSingleTop = true
-                                }
-                            }
-                        },
+                        subscription = ui.subscription,
+                        onMembership = { openMembership(route.kitchenId) },
+                        onSubscribe = { openMembership(route.kitchenId) },
                         onRetry = detailViewModel::retry
                     )
+                }
+            }
+
+            composable<MembershipRoute> {
+                val subscription = ui.subscription
+
+                if (subscription?.subscribed == true) {
+                    PaywallScreen(
+                        onClose = { navController.popBackStack() },
+                        onPurchase = {},
+                        subscription = subscription
+                    )
+                } else {
+                    LaunchedEffect(Unit) {
+                        navController.popBackStack()
+                    }
                 }
             }
 
@@ -252,15 +284,15 @@ fun TiffinNavHost(
             }
 
             !subscription.subscribed && subscription.offerPending -> {
-                if (!paywall) {
+                if (paywall) {
+                    subscriptionViewModel.offerShown()
+                } else {
                     navController.navigate(
                         PaywallRoute(trigger = "third_launch")
                     ) {
                         launchSingleTop = true
                     }
                 }
-
-                subscriptionViewModel.offerShown()
             }
         }
     }

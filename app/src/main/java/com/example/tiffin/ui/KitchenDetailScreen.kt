@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -43,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.tiffin.data.Subscription
 import com.example.tiffin.ui.components.ButtonStyle
 import com.example.tiffin.ui.components.CustomButton
 import com.example.tiffin.ui.components.Heft
@@ -62,7 +62,9 @@ fun KitchenDetailScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     subscribed: Boolean = false,
-    kitchenId: String = state.kitchen?.id.orEmpty()
+    kitchenId: String = state.kitchen?.id.orEmpty(),
+    subscription: Subscription? = null,
+    onMembership: () -> Unit = onSubscribe
 ) {
     val kitchen = state.kitchen
     Surface(
@@ -83,7 +85,7 @@ fun KitchenDetailScreen(
                     .fillMaxSize()
                     .statusBarsPadding()
             ) {
-                TopBar(subscribed, onBack)
+                TopBar(subscribed, subscription, onBack, onMembership)
                 when {
                     state.isLoading -> LoadingBlock()
                     state.error != null -> ErrorBlock(state.error, onRetry)
@@ -96,7 +98,12 @@ fun KitchenDetailScreen(
 }
 
 @Composable
-private fun TopBar(subscribed: Boolean, onBack: () -> Unit) {
+private fun TopBar(
+    subscribed: Boolean,
+    subscription: Subscription?,
+    onBack: () -> Unit,
+    onMembership: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -105,29 +112,7 @@ private fun TopBar(subscribed: Boolean, onBack: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         RoundButton(Icons.Rounded.ArrowBack, "Back", onClick = onBack)
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = if (subscribed) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = if (subscribed) MaterialTheme.colorScheme.onPrimaryContainer
-            else MaterialTheme.colorScheme.onSurfaceVariant
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = if (subscribed) Icons.Rounded.CheckCircle else Icons.Rounded.Restaurant,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    if (subscribed) "Member access" else "Browsing",
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-        }
+        MembershipBadge(subscribed, subscription, onMembership)
     }
 }
 
@@ -170,7 +155,6 @@ private fun KitchenBody(kitchen: Kitchen, subscribed: Boolean, onSubscribe: () -
             item("hero") { Hero(kitchen) }
             item("facts") { KitchenFacts(kitchen) }
             if (subscribed) {
-                item("member") { MemberCard() }
                 receipt?.let { summary -> item("receipt") { Receipt(summary) } }
                 item("week") {
                     SectionTitle("This week's menu", "Explore the next seven days")

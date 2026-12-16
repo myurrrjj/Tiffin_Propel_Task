@@ -31,11 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,40 +44,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.tiffin.data.Subscription
+import com.example.tiffin.data.billingAt
+import com.example.tiffin.data.monthlyPrice
+import com.example.tiffin.data.trialDurationMillis
+import com.example.tiffin.data.trialPrice
 import com.example.tiffin.ui.components.CustomButton
 import com.example.tiffin.ui.components.Heft
 import com.example.tiffin.ui.components.tactile
 import com.example.tiffin.ui.theme.TiffinTheme
-import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 
-private const val trialPrice = 1
-private const val monthlyPrice = 249
-private const val trialMillis = 24 * 60 * 60 * 1000L
-
-private fun renewalDate(now: Long): String = SimpleDateFormat(
-    "d MMMM yyyy", Locale.ENGLISH
-).apply {
-    timeZone = TimeZone.getDefault()
-}.format(Date(now + trialMillis))
+private fun renewalDate(now: Long): String =
+    membershipDate(now + trialDurationMillis, "d MMMM yyyy")
 
 @Composable
 fun PaywallScreen(
     onClose: () -> Unit,
     onPurchase: () -> Unit,
     modifier: Modifier = Modifier,
-    paymentError: String? = null
+    paymentError: String? = null,
+    subscription: Subscription? = null
 ) {
-    var renewal by remember { mutableStateOf(renewalDate(System.currentTimeMillis())) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            renewal = renewalDate(System.currentTimeMillis())
-            delay(1000)
-        }
-    }
+    val now by rememberMembershipClock()
+    val billing = subscription?.billingAt(now)
+    val renewal = renewalDate(now)
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(
@@ -99,7 +85,8 @@ fun PaywallScreen(
                         .padding(horizontal = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    MembershipHero()
+                    MembershipHero(billing != null)
+                    if (billing != null) MembershipStatus(billing, now)
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
                             "Make every meal easier",
@@ -122,7 +109,7 @@ fun PaywallScreen(
                             "Order multiple tiffins across meals in one booking."
                         )
                     }
-                    TrialTimeline(renewal)
+                    if (billing == null) TrialTimeline(renewal)
                     Text(
                         "Membership unlocks booking access. Tiffins are priced separately by each kitchen.",
                         style = MaterialTheme.typography.bodySmall,
@@ -130,7 +117,11 @@ fun PaywallScreen(
                     )
                     Spacer(Modifier.height(4.dp))
                 }
-                PurchaseBar(renewal, onPurchase, paymentError)
+                if (billing == null) {
+                    PurchaseBar(renewal, onPurchase, paymentError)
+                } else {
+                    MembershipFooter(onClose)
+                }
             }
         }
     }
@@ -156,7 +147,7 @@ private fun PaywallHeader(onClose: () -> Unit) {
         ) {
             Icon(
                 Icons.Rounded.Close,
-                contentDescription = "Close membership offer",
+                contentDescription = "Close membership",
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -164,7 +155,7 @@ private fun PaywallHeader(onClose: () -> Unit) {
 }
 
 @Composable
-private fun MembershipHero() {
+private fun MembershipHero(subscribed: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val mark = scheme.onPrimaryContainer
     Surface(
@@ -230,18 +221,22 @@ private fun MembershipHero() {
                     )
                 }
                 Text(
-                    "Home food.\nEvery day.",
+                    if (subscribed) "Your membership" else "Home food.\nEvery day.",
                     style = MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.Bold
                 )
-                Text("Good meals, less planning.", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    if (subscribed) "Your weekly menus and delivery slots are unlocked."
+                    else "Good meals, less planning.",
+                    style = MaterialTheme.typography.bodyLarge
+                )
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = scheme.primary,
                     contentColor = scheme.onPrimary
                 ) {
                     Text(
-                        "Try it for ₹$trialPrice",
+                        if (subscribed) "Member access" else "Try it for ₹$trialPrice",
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold
@@ -530,6 +525,35 @@ private fun PaymentSimulationPreview() {
         SubscriptionLoading(
             title = "Payment simulation",
             detail = "Simulating your ₹1 trial payment. No money will be charged."
+        )
+    }
+}
+
+
+@Preview(showBackground = true, widthDp = 400, heightDp = 900)
+@Composable
+private fun ActiveTrialPreview() {
+    TiffinTheme {
+        PaywallScreen(
+            onClose = {},
+            onPurchase = {},
+            subscription = Subscription(
+                purchasedAt = System.currentTimeMillis() - 25 * 60_000L
+            )
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 400, heightDp = 900)
+@Composable
+private fun ActiveMonthlyPreview() {
+    TiffinTheme {
+        PaywallScreen(
+            onClose = {},
+            onPurchase = {},
+            subscription = Subscription(
+                purchasedAt = System.currentTimeMillis() - 2 * trialDurationMillis
+            )
         )
     }
 }
