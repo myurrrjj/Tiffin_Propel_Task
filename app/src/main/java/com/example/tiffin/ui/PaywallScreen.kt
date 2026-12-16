@@ -65,7 +65,7 @@ private const val trialMillis = 24 * 60 * 60 * 1000L
 private fun renewalDate(now: Long): String = SimpleDateFormat(
     "d MMMM yyyy", Locale.ENGLISH
 ).apply {
-    timeZone = TimeZone.getTimeZone("Asia/Kolkata")
+    timeZone = TimeZone.getDefault()
 }.format(Date(now + trialMillis))
 
 @Composable
