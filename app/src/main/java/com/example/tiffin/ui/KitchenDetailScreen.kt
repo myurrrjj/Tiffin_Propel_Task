@@ -24,8 +24,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -42,13 +44,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -159,22 +162,33 @@ private fun TopBar(subscribed: Boolean, onBack: () -> Unit) {
     }
 }
 
+private val mealSaver = mapSaver<Map<MealTime, Int>>(
+    save = { counts -> counts.mapKeys { it.key.name } },
+    restore = { saved -> saved.mapKeys { MealTime.valueOf(it.key) }.mapValues { it.value as Int } }
+)
+
 @Composable
 private fun KitchenBody(kitchen: Kitchen, subscribed: Boolean, onSubscribe: () -> Unit) {
     val now = Calendar.getInstance(ist)
     val dates = menuDates(now)
     var dateKey by rememberSaveable(kitchen.id, subscribed) { mutableStateOf(dates.first().key) }
-    var mealKey by rememberSaveable(kitchen.id, subscribed) { mutableStateOf<String?>(null) }
-    var quantity by rememberSaveable(kitchen.id, subscribed) { mutableIntStateOf(1) }
+    var counts by rememberSaveable(kitchen.id, subscribed, stateSaver = mealSaver) {
+        mutableStateOf(emptyMap<MealTime, Int>())
+    }
     var reviewing by rememberSaveable(kitchen.id, subscribed) { mutableStateOf(false) }
     var receipt by rememberSaveable(kitchen.id, subscribed) { mutableStateOf<String?>(null) }
     var result by rememberSaveable(kitchen.id, subscribed) { mutableStateOf<Boolean?>(null) }
     val date = dates.firstOrNull { it.key == dateKey } ?: dates.first()
     val meals = kitchen.setFor(date.day)?.meals.orEmpty()
     val slots = kitchen.mealTimes.filter { it in meals }
-    val meal = slots.firstOrNull {
-        date.key == dateKey && it.name == mealKey && canBook(kitchen, date, it, now)
+    val selected = if (date.key == dateKey) {
+        slots.filter { canBook(kitchen, date, it, now) && (counts[it] ?: 0) > 0 }
+            .associateWith { counts.getValue(it) }
+    } else {
+        emptyMap()
     }
+    val quantity = selected.values.sum()
+    val total = kitchen.pricePerTiffin * quantity
 
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -192,14 +206,16 @@ private fun KitchenBody(kitchen: Kitchen, subscribed: Boolean, onSubscribe: () -
                 item("week") {
                     SectionTitle("This week's menu", "Explore the next seven days")
                     DayPicker(dates, date.key) {
-                        dateKey = it.key
-                        mealKey = null
+                        if (dateKey != it.key) {
+                            dateKey = it.key
+                            counts = emptyMap()
+                        }
                     }
                 }
                 item("menu") { DayMenu(kitchen, date) }
                 item("slots") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SectionTitle("Delivery slots", "Choose a meal and its delivery window")
+                        SectionTitle("Delivery slots", "Add tiffins for any combination of meals")
                         if (slots.isEmpty()) {
                             Notice(
                                 "No deliveries on this day",
@@ -209,46 +225,89 @@ private fun KitchenBody(kitchen: Kitchen, subscribed: Boolean, onSubscribe: () -
                             slots.forEach { slot ->
                                 SlotCard(
                                     meal = slot,
-                                    active = meal == slot,
+                                    quantity = selected[slot] ?: 0,
+                                    price = kitchen.pricePerTiffin,
                                     enabled = canBook(kitchen, date, slot, now),
-                                    onClick = {
+                                    onChange = { count ->
                                         dateKey = date.key
-                                        mealKey = slot.name
+                                        counts = if (count == 0) selected - slot
+                                        else selected + (slot to count)
                                     }
                                 )
                             }
                         }
+                        Text(
+                            "Meals are charged separately from your subscription.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
-                item("quantity") { QuantityCard(quantity, { quantity = it }) }
             } else {
                 item("today") { TodayPreview(kitchen, dates.first()) }
                 item("access") { LockedAccess() }
             }
         }
         if (subscribed) {
-            BookingBar(
-                total = kitchen.pricePerTiffin * quantity,
-                meal = meal,
-                onClick = { reviewing = true }
-            )
+            BookingBar(total, quantity, selected.size) {
+                counts = selected
+                reviewing = true
+            }
         } else {
             SubscribeBar(onSubscribe)
         }
     }
 
-    if (subscribed && reviewing && meal != null) {
-        val summary =
-            "${date.label} · ${meal.label}\n${meal.window}\n${quantity} ${if (quantity == 1) "tiffin" else "tiffins"} · ₹${kitchen.pricePerTiffin * quantity}"
+    if (subscribed && reviewing && selected.isNotEmpty() && selected == counts) {
+        val summary = buildString {
+            appendLine(date.label)
+            selected.forEach { (meal, count) ->
+                appendLine("${meal.label} · $count × ₹${kitchen.pricePerTiffin} = ₹${count * kitchen.pricePerTiffin}")
+                appendLine(meal.window)
+            }
+            append("Total: ₹$total")
+        }
         AlertDialog(
             onDismissRequest = { reviewing = false },
             icon = { Icon(Icons.Rounded.Restaurant, contentDescription = null) },
             title = { Text("Review your booking") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     Text(kitchen.name, fontWeight = FontWeight.Bold)
-                    Text(meals[meal].orEmpty())
-                    Text(summary)
+                    Text(date.label, style = MaterialTheme.typography.bodyMedium)
+                    selected.forEach { (meal, count) ->
+                        HorizontalDivider()
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    meal.label,
+                                    Modifier.weight(1f),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    "₹${count * kitchen.pricePerTiffin}",
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Text(meals[meal].orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "${meal.window} · $count × ₹${kitchen.pricePerTiffin}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                    HorizontalDivider()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Meal total", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                        Text(
+                            "₹$total",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     Text(
                         "Demo only. No payment or delivery will be made.",
                         style = MaterialTheme.typography.bodySmall,
@@ -259,13 +318,13 @@ private fun KitchenBody(kitchen: Kitchen, subscribed: Boolean, onSubscribe: () -
             confirmButton = {
                 CustomButton("Confirm", onClick = {
                     reviewing = false
-                    if (canBook(kitchen, date, meal, Calendar.getInstance(ist))) {
+                    val fresh = Calendar.getInstance(ist)
+                    if (selected.keys.all { canBook(kitchen, date, it, fresh) }) {
                         receipt = summary
-                        mealKey = null
-                        quantity = 1
+                        counts = emptyMap()
                         result = true
                     } else {
-                        mealKey = null
+                        counts = selected.filterKeys { canBook(kitchen, date, it, fresh) }
                         result = false
                     }
                 }, heft = Heft.Heavy)
@@ -274,16 +333,15 @@ private fun KitchenBody(kitchen: Kitchen, subscribed: Boolean, onSubscribe: () -
                 CustomButton("Edit", onClick = { reviewing = false }, style = ButtonStyle.Quiet)
             }
         )
-    }
-    if (subscribed && reviewing && meal == null) {
+    } else if (subscribed && reviewing) {
         AlertDialog(
             onDismissRequest = { reviewing = false },
             title = { Text("Slot unavailable") },
-            text = { Text("Choose another delivery window to continue.") },
+            text = { Text("One or more selected delivery windows are no longer available. Review your remaining meals.") },
             confirmButton = {
                 CustomButton("Got it", onClick = {
                     reviewing = false
-                    mealKey = null
+                    counts = selected
                 })
             }
         )
@@ -300,7 +358,10 @@ private fun KitchenBody(kitchen: Kitchen, subscribed: Boolean, onSubscribe: () -
             },
             title = { Text(if (success) "Demo booking confirmed" else "Slot unavailable") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     if (success) {
                         Text(receipt.orEmpty())
                         Text(
@@ -308,7 +369,7 @@ private fun KitchenBody(kitchen: Kitchen, subscribed: Boolean, onSubscribe: () -
                             style = MaterialTheme.typography.bodySmall
                         )
                     } else {
-                        Text("This delivery window has passed. Choose another slot.")
+                        Text("A delivery window has passed. Review your remaining meals before confirming again.")
                     }
                 }
             },
@@ -520,13 +581,13 @@ private fun LockedAccess() {
                 )
             }
             Text(
-                "Unlock member access to plan your meals ahead.",
+                "Unlock member access to plan your meals ahead. Pay separately for each tiffin.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
             Perk(Icons.Rounded.DateRange, "Weekly menu", "Explore all seven days of meals.")
             Perk(Icons.Rounded.Schedule, "Delivery slots", "See the windows for each meal.")
-            Perk(Icons.Rounded.Restaurant, "Tiffin booking", "Pick your meal, date and quantity.")
+            Perk(Icons.Rounded.Restaurant, "Tiffin booking", "Book multiple meals for one day.")
         }
     }
 }
@@ -703,101 +764,101 @@ private fun DayMenu(kitchen: Kitchen, date: MenuDate) {
 }
 
 @Composable
-private fun SlotCard(meal: MealTime, active: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun SlotCard(
+    meal: MealTime,
+    quantity: Int,
+    price: Int,
+    enabled: Boolean,
+    onChange: (Int) -> Unit
+) {
+    val active = quantity > 0 && enabled
     val color by animateColorAsState(
         if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         tween(180), label = "slotColor"
     )
-    val content = if (!enabled) MaterialTheme.colorScheme.onSurfaceVariant
-    else if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    val content by animateColorAsState(
+        if (!enabled) MaterialTheme.colorScheme.onSurfaceVariant
+        else if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        tween(180), label = "slotText"
+    )
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .semantics { selected = active }
-            .tactile(Heft.Light, enabled, onClick),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         color = color,
         contentColor = content
     ) {
         Row(
-            Modifier.padding(14.dp),
+            modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(Icons.Rounded.Schedule, null, Modifier.size(23.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     meal.label,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(meal.window, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    if (active) "₹${price * quantity}" else "₹$price per tiffin",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
-            if (active) Icon(Icons.Rounded.CheckCircle, "Selected", Modifier.size(24.dp))
-            else if (!enabled) Text("Unavailable", style = MaterialTheme.typography.labelSmall)
-            else Box(
-                Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Add, "Select slot", Modifier.size(15.dp))
+            if (enabled) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CountButton(
+                            Icons.Rounded.Remove,
+                            "Remove ${meal.label} tiffin",
+                            quantity > 0
+                        ) {
+                            onChange(quantity - 1)
+                        }
+                        Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) {
+                            AnimatedContent(
+                                targetState = quantity,
+                                transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(100)) },
+                                label = "mealQuantity"
+                            ) { count ->
+                                Text(
+                                    count.toString(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                        CountButton(Icons.Rounded.Add, "Add ${meal.label} tiffin", quantity < 5) {
+                            onChange(quantity + 1)
+                        }
+                    }
+                }
+            } else {
+                Text("Unavailable", style = MaterialTheme.typography.labelSmall)
             }
         }
     }
 }
 
 @Composable
-private fun QuantityCard(quantity: Int, onChange: (Int) -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+private fun CountButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .tactile(Heft.Light, enabled, onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    "Quantity",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    "Tiffins for this slot",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            RoundButton(
-                Icons.Rounded.Remove,
-                "Remove one tiffin",
-                quantity > 1
-            ) { onChange(quantity - 1) }
-            Box(Modifier.width(26.dp), contentAlignment = Alignment.Center) {
-                AnimatedContent(
-                    targetState = quantity,
-                    transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(100)) },
-                    label = "quantity"
-                ) { count ->
-                    Text(
-                        count.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            RoundButton(
-                Icons.Rounded.Add,
-                "Add one tiffin",
-                quantity < 5
-            ) { onChange(quantity + 1) }
-        }
+        Icon(
+            icon,
+            contentDescription = label,
+            modifier = Modifier.size(20.dp),
+            tint = LocalContentColor.current.copy(alpha = if (enabled) 1f else 0.38f)
+        )
     }
 }
 
@@ -915,7 +976,7 @@ private fun SubscribeBar(onSubscribe: () -> Unit) {
 }
 
 @Composable
-private fun BookingBar(total: Int, meal: MealTime?, onClick: () -> Unit) {
+private fun BookingBar(total: Int, quantity: Int, slots: Int, onClick: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 6.dp) {
         Row(
             Modifier
@@ -932,12 +993,12 @@ private fun BookingBar(total: Int, meal: MealTime?, onClick: () -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    meal?.label ?: "Select a delivery slot",
+                    if (quantity == 0) "Add a meal to begin" else "$quantity ${if (quantity == 1) "tiffin" else "tiffins"} · $slots ${if (slots == 1) "slot" else "slots"}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            CustomButton("Review booking", onClick, heft = Heft.Heavy, enabled = meal != null)
+            CustomButton("Review booking", onClick, heft = Heft.Heavy, enabled = quantity > 0)
         }
     }
 }

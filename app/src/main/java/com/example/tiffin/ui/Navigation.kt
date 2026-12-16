@@ -7,13 +7,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,7 +26,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.tiffin.data.KitchenRepository
-import com.example.tiffin.ui.components.CustomButton
 import com.example.tiffin.ui.components.LocalAnimatedVisibility
 import com.example.tiffin.ui.components.LocalSharedTransition
 import kotlinx.serialization.Serializable
@@ -44,6 +44,8 @@ fun TiffinNavHost(
     navController: NavHostController = rememberNavController(),
     subscribed: Boolean = false
 ) {
+    var purchased by rememberSaveable { mutableStateOf(false) }
+    val member = subscribed || purchased
     SharedTransitionLayout(
         modifier = Modifier
             .fillMaxSize()
@@ -104,26 +106,27 @@ fun TiffinNavHost(
                     LocalAnimatedVisibility provides visibilityScope
                 ) {
                     KitchenDetailScreen(
+                        kitchenId = route.kitchenId,
                         state = state,
-                        subscribed = subscribed,
+                        subscribed = member,
                         onBack = { navController.popBackStack() },
-                        onSubscribe = { navController.navigate(PaywallRoute) },
+                        onSubscribe = {
+                            if (!member) navController.navigate(PaywallRoute)
+                        },
                         onRetry = detailViewModel::retry
                     )
                 }
             }
             composable<PaywallRoute> {
-                Placeholder("Paywall") {
-                    navController.popBackStack()
-                }
+                PaywallScreen(
+                    onClose = { navController.popBackStack() },
+                    onPurchase = {
+                        purchased = true
+                        navController.popBackStack()
+                    }
+                )
             }
         }
     }
 }
 
-@Composable
-private fun Placeholder(title: String, onClick: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CustomButton(text = title, onClick = onClick)
-    }
-}
