@@ -24,8 +24,12 @@ fun List<Kitchen>.filtered(
     cuisines: Set<Cuisine>
 ): List<Kitchen> {
     val needle = query.trim()
+    val diets = filters.filter { it.group == "Diet" }
+    val others = filters.filter { it.group != "Diet" }
+
     return filter { kitchen ->
-        filters.all { it.test(kitchen) } &&
+        (diets.isEmpty() || diets.any { it.test(kitchen) }) &&
+                others.all { it.test(kitchen) } &&
                 (cuisines.isEmpty() || kitchen.cuisine in cuisines) &&
                 (needle.isEmpty() || kitchen.matches(needle))
     }

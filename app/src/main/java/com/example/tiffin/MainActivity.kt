@@ -12,9 +12,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val freshLaunch = savedInstanceState == null
+
         setContent {
             TiffinTheme {
-                TiffinNavHost()
+                TiffinNavHost(freshLaunch = freshLaunch)
             }
         }
     }

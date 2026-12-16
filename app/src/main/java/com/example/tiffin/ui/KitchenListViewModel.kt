@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.tiffin.data.KitchenRepository
 import com.example.tiffin.ui.models.Cuisine
 import com.example.tiffin.ui.models.Kitchen
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,6 +71,7 @@ class KitchenListViewModel(
             runCatching { repository.kitchens() }
                 .onSuccess { kitchens -> _state.update { it.copy(kitchens = kitchens, isLoading = false) } }
                 .onFailure { failure ->
+                    if (failure is CancellationException) throw failure
                     _state.update {
                         it.copy(isLoading = false, error = failure.message ?: "Could not load kitchens")
                     }

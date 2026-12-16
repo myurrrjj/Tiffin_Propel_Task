@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -71,7 +72,8 @@ private fun renewalDate(now: Long): String = SimpleDateFormat(
 fun PaywallScreen(
     onClose: () -> Unit,
     onPurchase: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    paymentError: String? = null
 ) {
     var renewal by remember { mutableStateOf(renewalDate(System.currentTimeMillis())) }
     LaunchedEffect(Unit) {
@@ -128,7 +130,7 @@ fun PaywallScreen(
                     )
                     Spacer(Modifier.height(4.dp))
                 }
-                PurchaseBar(renewal, onPurchase)
+                PurchaseBar(renewal, onPurchase, paymentError)
             }
         }
     }
@@ -380,7 +382,11 @@ private fun StepMark(number: String, active: Boolean) {
 }
 
 @Composable
-private fun PurchaseBar(renewal: String, onPurchase: () -> Unit) {
+private fun PurchaseBar(
+    renewal: String,
+    onPurchase: () -> Unit,
+    paymentError: String?
+) {
     val scheme = MaterialTheme.colorScheme
     Surface(color = scheme.surfaceContainerLow, shadowElevation = 8.dp) {
         Column(
@@ -396,6 +402,15 @@ private fun PurchaseBar(renewal: String, onPurchase: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center
             )
+            if (paymentError != null) {
+                Text(
+                    text = paymentError,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.error,
+                    textAlign = TextAlign.Center
+                )
+            }
+
             CustomButton(
                 text = "Start my ₹$trialPrice trial",
                 onClick = onPurchase,
@@ -422,4 +437,99 @@ private fun PaywallPreview() {
 @Composable
 private fun PaywallTabletPreview() {
     TiffinTheme { PaywallScreen(onClose = {}, onPurchase = {}) }
+}
+
+@Composable
+fun SubscriptionLoading(
+    title: String,
+    detail: String,
+    onRetry: (() -> Unit)? = null
+) {
+    val scheme = MaterialTheme.colorScheme
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = scheme.surface
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier.widthIn(max = 360.dp),
+                shape = RoundedCornerShape(36.dp),
+                color = scheme.surfaceContainerLow
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(96.dp)
+                            .clip(RoundedCornerShape(32.dp))
+                            .background(scheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (onRetry == null) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(42.dp),
+                                color = scheme.primary,
+                                trackColor = scheme.surfaceContainerHighest,
+                                strokeWidth = 4.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(36.dp),
+                                tint = scheme.onPrimaryContainer
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Text(
+                        text = detail,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+
+                    if (onRetry != null) {
+                        CustomButton(
+                            text = "Try again",
+                            onClick = onRetry,
+                            heft = Heft.Heavy,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 400, heightDp = 900)
+@Composable
+private fun PaymentSimulationPreview() {
+    TiffinTheme {
+        SubscriptionLoading(
+            title = "Payment simulation",
+            detail = "Simulating your ₹1 trial payment. No money will be charged."
+        )
+    }
 }
